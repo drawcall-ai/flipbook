@@ -1,0 +1,55 @@
+{
+  "name": "@drawcall/flipbook",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Tiny Three.js billboard flipbooks loaded from KTX2 metadata.",
+  "license": "MIT",
+  "keywords": [
+    "three",
+    "threejs",
+    "flipbook",
+    "billboard",
+    "spritesheet",
+    "ktx2",
+    "webgl"
+  ],
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drawcall-ai/flipbook.git",
+    "directory": "packages/flipbook"
+  },
+  "bugs": {
+    "url": "https://github.com/drawcall-ai/flipbook/issues"
+  },
+  "homepage": "https://github.com/drawcall-ai/flipbook#readme",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "ktx-parse": "^1.1.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.181.0",
+    "three": "^0.184.0",
+    "vitest": "^3.1.2"
+  },
+  "peerDependencies": {
+    "three": "^0.160.0 || ^0.170.0 || ^0.180.0"
+  }
+}

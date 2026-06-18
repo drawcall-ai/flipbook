@@ -1,0 +1,20 @@
+{
+  "name": "first",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "pnpm --filter @drawcall/flipbook build && vite --host 127.0.0.1",
+    "typecheck": "pnpm --filter @drawcall/flipbook build && tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@drawcall/flipbook": "workspace:*",
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.181.0",
+    "typescript": "^5.8.3",
+    "vite": "^8.0.10"
+  }
+}

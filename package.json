@@ -1,0 +1,17 @@
+{
+  "name": "flipbook-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.9.0",
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev:first": "pnpm --filter @drawcall/flipbook build && pnpm --filter first dev",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm --filter @drawcall/flipbook build && pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  }
+}
