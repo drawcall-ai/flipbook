@@ -14,6 +14,12 @@ pnpm add @drawcall/flipbook three
 
 ```ts
 import { Flipbook } from "@drawcall/flipbook";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+
+const ktx2Loader = new KTX2Loader()
+  .setTranscoderPath("/basis/")
+  .detectSupport(renderer);
+Flipbook.setKtx2Loader(ktx2Loader);
 
 const explosion = new Flipbook("/explosion.ktx2", {
   height: 1,
@@ -30,7 +36,8 @@ function animate(delta: number) {
 
 ## KTX2 Metadata
 
-The KTX2 file must be uncompressed `R8G8B8A8` and contain these key/value pairs:
+The KTX2 file may be Basis-compressed KTX2, loaded through Three.js `KTX2Loader`,
+or uncompressed `R8G8B8A8`. It must contain these key/value pairs:
 
 - `flipbook.columns`
 - `flipbook.rows`

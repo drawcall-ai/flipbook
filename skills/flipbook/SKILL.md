@@ -19,6 +19,12 @@ pnpm add @drawcall/flipbook three
 
 ```ts
 import { Flipbook } from "@drawcall/flipbook";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+
+const ktx2Loader = new KTX2Loader()
+  .setTranscoderPath("/basis/")
+  .detectSupport(renderer);
+Flipbook.setKtx2Loader(ktx2Loader);
 
 const flame = new Flipbook("/flame.ktx2", {
   height: 0.6,
@@ -48,7 +54,8 @@ Use the downloaded `.ktx2` file as the `Flipbook` URL, for example `new Flipbook
 
 ## KTX2 Requirements
 
-The KTX2 must be uncompressed `R8G8B8A8`.
+The KTX2 may be Basis-compressed KTX2 loaded through Three.js `KTX2Loader`, or
+uncompressed `R8G8B8A8`.
 
 Required metadata:
 

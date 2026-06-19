@@ -1,4 +1,9 @@
-import { createDefaultContainer, VK_FORMAT_R8G8B8A8_SRGB, write } from "ktx-parse";
+import {
+  createDefaultContainer,
+  VK_FORMAT_R8G8B8A8_SRGB,
+  VK_FORMAT_UNDEFINED,
+  write
+} from "ktx-parse";
 import { describe, expect, it, vi } from "vitest";
 import { Flipbook, FlipbookMesh } from "../src/index.js";
 
@@ -135,9 +140,17 @@ describe("Flipbook", () => {
   it("exports FlipbookMesh as an alias", () => {
     expect(new FlipbookMesh({ autoBillboard: false })).toBeInstanceOf(Flipbook);
   });
+
+  it("requires a KTX2Loader for Basis-compressed KTX2 data", async () => {
+    const mesh = new Flipbook({ autoBillboard: false });
+
+    await expect(mesh.setDataAsync(makeKtx2({ vkFormat: VK_FORMAT_UNDEFINED }))).rejects.toThrow(
+      /KTX2Loader/
+    );
+  });
 });
 
-function makeKtx2(): Uint8Array {
+function makeKtx2(options: { vkFormat?: number } = {}): Uint8Array {
   const container = createDefaultContainer();
   const pixels = new Uint8Array([
     255, 0, 0, 255,
@@ -146,7 +159,7 @@ function makeKtx2(): Uint8Array {
     255, 255, 255, 255
   ]);
 
-  container.vkFormat = VK_FORMAT_R8G8B8A8_SRGB;
+  container.vkFormat = options.vkFormat ?? VK_FORMAT_R8G8B8A8_SRGB;
   container.typeSize = 1;
   container.pixelWidth = 2;
   container.pixelHeight = 2;

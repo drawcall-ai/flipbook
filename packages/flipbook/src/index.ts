@@ -1,4 +1,9 @@
-import { read, VK_FORMAT_R8G8B8A8_SRGB, VK_FORMAT_R8G8B8A8_UNORM } from "ktx-parse";
+import {
+  read,
+  VK_FORMAT_R8G8B8A8_SRGB,
+  VK_FORMAT_R8G8B8A8_UNORM,
+  VK_FORMAT_UNDEFINED
+} from "ktx-parse";
 import {
   DataTexture,
   DoubleSide,
@@ -9,6 +14,7 @@ import {
   PlaneGeometry,
   RGBAFormat,
   SRGBColorSpace,
+  Texture,
   UnsignedByteType,
   Vector3,
   type BufferGeometry,
@@ -53,6 +59,7 @@ export type FlipbookOptions = {
   autoPlay?: boolean;
   billboard?: BillboardOption;
   height?: number;
+  ktx2Loader?: FlipbookKtx2Loader;
   loop?: boolean;
   opacity?: number;
   origin?: FlipbookOrigin;
@@ -61,8 +68,16 @@ export type FlipbookOptions = {
 };
 
 type FlipbookSource = {
-  texture: DataTexture;
+  texture: Texture;
   metadata: FlipbookMetadata;
+};
+
+export type FlipbookKtx2Loader = {
+  parse(
+    buffer: ArrayBuffer,
+    onLoad: (texture: Texture) => void,
+    onError?: (error: unknown) => void
+  ): unknown;
 };
 
 const DEFAULT_METADATA: FlipbookMetadata = {
@@ -83,12 +98,14 @@ export class Flipbook extends Mesh<PlaneGeometry, MeshBasicMaterial> {
   playing: boolean;
   ready: Promise<this> = Promise.resolve(this);
   frame = 0;
+  static ktx2Loader: FlipbookKtx2Loader | null = null;
 
   #elapsed = 0;
   #height: number;
   #billboardOverride: BillboardMode | undefined;
   #cameraWorldPosition = new Vector3();
   #origin: { x: number; y: number };
+  #ktx2Loader: FlipbookKtx2Loader | null;
   #playbackRateOverride: number | undefined;
   #randomStart: boolean;
   #worldPosition = new Vector3();
@@ -114,6 +131,7 @@ export class Flipbook extends Mesh<PlaneGeometry, MeshBasicMaterial> {
 
     this.#height = height;
     this.#origin = origin;
+    this.#ktx2Loader = resolvedOptions.ktx2Loader ?? null;
     this.#billboardOverride = readBillboardOption(
       resolvedOptions.billboard ?? resolvedOptions.autoBillboard
     );
@@ -130,14 +148,22 @@ export class Flipbook extends Mesh<PlaneGeometry, MeshBasicMaterial> {
     if (url) this.ready = this.load(url);
   }
 
+  static setKtx2Loader(loader: FlipbookKtx2Loader | null): void {
+    Flipbook.ktx2Loader = loader;
+  }
+
   async load(url: string): Promise<this> {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Unable to load flipbook: ${response.status} ${url}`);
-    return this.setData(new Uint8Array(await response.arrayBuffer()));
+    return this.setDataAsync(new Uint8Array(await response.arrayBuffer()));
   }
 
   setData(data: Uint8Array): this {
-    return this.setSource(parseSource(data));
+    return this.setSource(parseUncompressedSource(data));
+  }
+
+  async setDataAsync(data: Uint8Array): Promise<this> {
+    return this.setSource(await parseSource(data, this.#ktx2Loader ?? Flipbook.ktx2Loader));
   }
 
   setSource(source: FlipbookSource): this {
@@ -209,8 +235,8 @@ export class Flipbook extends Mesh<PlaneGeometry, MeshBasicMaterial> {
     return this;
   }
 
-  get texture(): DataTexture | null {
-    return this.material.map as DataTexture | null;
+  get texture(): Texture | null {
+    return this.material.map;
   }
 
   #reset(randomize: boolean): this {
@@ -248,14 +274,38 @@ export class Flipbook extends Mesh<PlaneGeometry, MeshBasicMaterial> {
 
 export { Flipbook as FlipbookMesh };
 
-function parseSource(data: Uint8Array): FlipbookSource {
+async function parseSource(
+  data: Uint8Array,
+  ktx2Loader: FlipbookKtx2Loader | null
+): Promise<FlipbookSource> {
   const container = read(data);
 
+  if (container.vkFormat === VK_FORMAT_UNDEFINED) {
+    if (!ktx2Loader) {
+      throw new Error(
+        "Flipbook KTX2 uses Basis compression. Configure a Three.js KTX2Loader with Flipbook.setKtx2Loader(loader) or pass { ktx2Loader }."
+      );
+    }
+
+    const metadata = readMetadata(container.keyValue, container.pixelWidth, container.pixelHeight);
+    const texture = await parseCompressedTexture(ktx2Loader, data);
+    applyFlipbookTextureSettings(texture, metadata);
+    return { texture, metadata };
+  }
+
+  return parseUncompressedContainer(container);
+}
+
+function parseUncompressedSource(data: Uint8Array): FlipbookSource {
+  return parseUncompressedContainer(read(data));
+}
+
+function parseUncompressedContainer(container: ReturnType<typeof read>): FlipbookSource {
   if (
     container.vkFormat !== VK_FORMAT_R8G8B8A8_SRGB &&
     container.vkFormat !== VK_FORMAT_R8G8B8A8_UNORM
   ) {
-    throw new Error("Flipbook KTX2 must be uncompressed R8G8B8A8.");
+    throw new Error("Flipbook KTX2 must be uncompressed R8G8B8A8 or Basis-compressed KTX2.");
   }
 
   const level = container.levels[0];
@@ -272,13 +322,24 @@ function parseSource(data: Uint8Array): FlipbookSource {
 
   texture.colorSpace =
     container.vkFormat === VK_FORMAT_R8G8B8A8_SRGB ? SRGBColorSpace : NoColorSpace;
+  applyFlipbookTextureSettings(texture, metadata);
+
+  return { texture, metadata };
+}
+
+function parseCompressedTexture(loader: FlipbookKtx2Loader, data: Uint8Array): Promise<Texture> {
+  return new Promise((resolve, reject) => {
+    const buffer = new Uint8Array(data).buffer;
+    loader.parse(buffer, resolve, reject);
+  });
+}
+
+function applyFlipbookTextureSettings(texture: Texture, metadata: FlipbookMetadata): void {
   texture.magFilter = LinearFilter;
   texture.minFilter = LinearFilter;
   texture.generateMipmaps = false;
   texture.repeat.set(1 / metadata.columns, 1 / metadata.rows);
   texture.needsUpdate = true;
-
-  return { texture, metadata };
 }
 
 function createEmptyTexture(): DataTexture {
