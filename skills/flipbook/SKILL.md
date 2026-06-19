@@ -7,6 +7,8 @@ description: Use @drawcall/flipbook in Three.js scenes. Trigger when an agent ne
 
 Use `@drawcall/flipbook` for lightweight Three.js billboard effects loaded from KTX2 sprite sheets. Get ready-to-use flipbook assets from `@drawcall/market`.
 
+A pre-rendered sprite sheet is the right choice for art-directed effects — explosions, flames, magic, impacts — where it looks far better than code-built particles and costs almost nothing at runtime. For procedural, parametric bursts instead (sparks thrown along a surface normal, physics debris, a count/direction that varies per event), use the pooled particles. The two compose: a flipbook explosion plus a procedural debris burst reads better than either alone.
+
 ## Install
 
 ```sh
@@ -41,6 +43,8 @@ function animate(deltaSeconds: number) {
 ```
 
 Use `new Flipbook(url, options)` when the asset URL is known up front. Use `new Flipbook(options).load(url)` or `.setData(bytes)` when loading is controlled elsewhere.
+
+> `KTX2Loader` needs the Basis transcoder files (`basis_transcoder.js` + `.wasm`) served at the path you pass to `setTranscoderPath`. They are not bundled — copy them from `three/examples/jsm/libs/basis/` into your served static dir (e.g. `public/basis/`). Without them, Basis-compressed `.ktx2` files fail to decode and nothing renders — the most common "flipbook shows nothing" cause.
 
 ## Get Assets
 
