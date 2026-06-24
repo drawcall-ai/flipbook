@@ -3,3 +3,5 @@ dist
 .DS_Store
 *.local
 artifacts
+# Transient copy of the root skill into the published package (made by CI before publish).
+packages/flipbook/skills
